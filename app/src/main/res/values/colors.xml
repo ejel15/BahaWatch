@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Basic colors -->
+    <color name="black">#000000</color>
+    <color name="white">#FFFFFF</color>
+
+    <!-- Discord-inspired backgrounds -->
+    <color name="bg">#1E1F22</color>
+    <color name="surface">#2B2D31</color>
+    <color name="surface_light">#313338</color>
+    <color name="surface_dark">#232428</color>
+    <color name="surface_raised">#313338</color>
+    <color name="surface_input">#383A40</color>
+
+    <!-- Brand colors -->
+    <color name="brand_blue">#5865F2</color>
+    <color name="brand_blue_light">#405865F2</color>
+    <color name="brand_teal">#23AFA5</color>
+    <color name="brand_navy">#5865F2</color>
+
+    <!-- Text colors -->
+    <color name="text_primary">#F2F3F5</color>
+    <color name="text_secondary">#B5BAC1</color>
+    <color name="text_muted">#949BA4</color>
+
+    <!-- Borders -->
+    <color name="divider">#3F4147</color>
+
+    <!-- Flood depth indicators -->
+    <color name="depth_ankle">#F0B232</color>
+    <color name="depth_knee">#F47B39</color>
+    <color name="depth_waist">#ED4245</color>
+    <color name="depth_chest">#C03543</color>
+
+    <!-- Status colors -->
+    <color name="success">#3BA55C</color>
+    <color name="success_bg">#203C30</color>
+    <color name="warning">#F0B232</color>
+    <color name="warning_bg">#483B24</color>
+    <color name="warning_fg">#F0B232</color>
+    <color name="danger">#ED4245</color>
+
+    <!-- Flood map colors -->
+    <color name="map_land">#313338</color>
+    <color name="map_grid">#404249</color>
+    <color name="map_water">#213A57</color>
+    <color name="map_water_label">#75BDF5</color>
+    <color name="map_road">#4F525A</color>
+    <color name="map_road_outline">#232428</color>
+    <color name="map_label">#DCDDDE</color>
+    <color name="user_blue">#5865F2</color>
+
+    <!-- Flood depth indicators -->
+    <color name="depth_impassable">#992D35</color>
+
+</resources>

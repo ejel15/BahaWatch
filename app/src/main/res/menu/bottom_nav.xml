@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/nav_home"
+        android:icon="@drawable/ic_map"
+        android:title="Flood Map"
+        android:enabled="true" />
+
+    <item
+        android:id="@+id/nav_weather"
+        android:icon="@drawable/ic_cloud"
+        android:title="Weather"
+        android:enabled="true" />
+
+    <item
+        android:id="@+id/nav_places"
+        android:icon="@drawable/ic_place"
+        android:title="Places"
+        android:enabled="true" />
+
+    <item
+        android:id="@+id/nav_profile"
+        android:icon="@drawable/ic_person"
+        android:title="Profile"
+        android:enabled="true" />
+
+</menu>
