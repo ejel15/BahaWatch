@@ -11,37 +11,63 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
-        android:paddingTop="24dp"
-        android:paddingBottom="12dp">
+        android:paddingTop="20dp"
+        android:paddingBottom="10dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="BAHAWATCH"
-            android:textColor="@color/brand_blue"
-            android:textSize="12sp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="BAHAWATCH"
+                android:textColor="@color/brand_blue"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.15" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="Flood Dashboard"
+                android:textColor="@color/text_primary"
+                android:textSize="27sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_home_sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_safety_guide"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="SOS"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="13sp"
             android:textStyle="bold"
-            android:letterSpacing="0.15" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:text="Flood Dashboard"
-            android:textColor="@color/text_primary"
-            android:textSize="29sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tv_home_sub"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            app:backgroundTint="@color/danger"
+            app:cornerRadius="14dp"
+            app:icon="@drawable/ic_shield"
+            app:iconPadding="6dp"
+            app:iconSize="18dp"
+            app:iconTint="@color/white" />
 
     </LinearLayout>
 
@@ -55,7 +81,7 @@
         android:clickable="true"
         android:focusable="true"
         app:cardBackgroundColor="@color/surface"
-        app:cardCornerRadius="20dp"
+        app:cardCornerRadius="18dp"
         app:strokeColor="@color/divider"
         app:strokeWidth="1dp">
 
@@ -64,18 +90,18 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="16dp">
+            android:padding="14dp">
 
             <com.google.android.material.card.MaterialCardView
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 app:cardBackgroundColor="@color/brand_blue_light"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="14dp"
                 app:strokeWidth="0dp">
 
                 <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_cloud"
                     android:contentDescription="Weather"
@@ -86,24 +112,26 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
+                android:layout_marginStart="12dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/tv_weather_pill_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Current Rainfall"
+                    android:text="Live Rainfall · Open-Meteo"
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/tv_weather_pill"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="2dp"
+                    android:text="Loading..."
                     android:textColor="@color/text_primary"
-                    android:textSize="21sp"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
 
             </LinearLayout>
@@ -111,9 +139,9 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="View ›"
+                android:text="Details ›"
                 android:textColor="@color/brand_blue"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
         </LinearLayout>
@@ -124,7 +152,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
+        android:layout_marginTop="14dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="20dp">
@@ -150,7 +178,7 @@
                 android:id="@+id/et_search"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Search locations..."
+                android:hint="Search street or city..."
                 android:singleLine="true"
                 android:inputType="text"
                 android:imeOptions="actionSearch"
@@ -163,7 +191,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_filter"
             android:layout_width="wrap_content"
-            android:layout_height="54dp"
+            android:layout_height="52dp"
             android:layout_marginStart="10dp"
             android:text="Filter"
             android:textAllCaps="false"
@@ -178,12 +206,12 @@
 
     </LinearLayout>
 
-    <!-- VIEW MODE -->
+    <!-- VIEW MODE & SHELTERS TOGGLE -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:layout_marginBottom="10dp"
+        android:layout_marginTop="14dp"
+        android:layout_marginBottom="8dp"
         android:orientation="vertical"
         android:paddingHorizontal="20dp">
 
@@ -199,7 +227,7 @@
                 android:layout_weight="1"
                 android:text="Flood Reports"
                 android:textColor="@color/text_primary"
-                android:textSize="19sp"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <com.google.android.material.button.MaterialButtonToggleGroup
@@ -213,7 +241,7 @@
                     android:id="@+id/btn_view_map"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="42dp"
+                    android:layout_height="40dp"
                     android:text="Map"
                     android:textAllCaps="false"
                     android:textSize="12sp"
@@ -225,7 +253,7 @@
                     android:id="@+id/btn_view_list"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="42dp"
+                    android:layout_height="40dp"
                     android:text="List"
                     android:textAllCaps="false"
                     android:textSize="12sp"
@@ -241,7 +269,7 @@
             android:id="@+id/tv_active_filters"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
+            android:layout_marginTop="4dp"
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
 
@@ -269,8 +297,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent">
 
-                <com.dlsu.bahawatch.views.FloodMapView
-                    android:id="@+id/flood_map"
+                <!-- REAL INTERACTIVE OPENSTREETMAP -->
+                <org.osmdroid.views.MapView
+                    android:id="@+id/osm_map"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
 
@@ -280,12 +309,52 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="top|center_horizontal"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/bg_legend"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="14dp"
-                    android:paddingVertical="10dp" />
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="8dp" />
+
+                <!-- MAP CONTROLS: SHELTER TOGGLE + RECENTER GPS -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|start"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginTop="56dp"
+                    android:orientation="vertical">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_shelters"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Shelters"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp"
+                        app:chipBackgroundColor="@color/surface"
+                        app:chipIcon="@drawable/ic_shield"
+                        app:chipIconTint="@color/shelter_green"
+                        app:chipIconVisible="true"
+                        app:chipStrokeColor="@color/shelter_green"
+                        app:chipStrokeWidth="1dp" />
+
+                </LinearLayout>
+
+                <com.google.android.material.floatingactionbutton.FloatingActionButton
+                    android:id="@+id/btn_my_location"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="56dp"
+                    android:layout_marginEnd="12dp"
+                    android:contentDescription="Center on my location"
+                    android:src="@drawable/ic_my_location"
+                    app:backgroundTint="@color/surface"
+                    app:fabSize="mini"
+                    app:tint="@color/brand_blue" />
 
                 <!-- SELECTED REPORT PREVIEW -->
                 <include
@@ -296,6 +365,100 @@
                     android:layout_gravity="bottom"
                     android:layout_margin="12dp"
                     android:visibility="gone" />
+
+                <!-- SELECTED EVACUATION SHELTER PREVIEW -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/shelter_preview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:layout_margin="12dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/surface"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="6dp"
+                    app:strokeColor="@color/shelter_green"
+                    app:strokeWidth="1.5dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_pill"
+                                android:backgroundTint="@color/shelter_bg"
+                                android:paddingHorizontal="10dp"
+                                android:paddingVertical="4dp"
+                                android:text="EVACUATION CENTER"
+                                android:textColor="@color/shelter_green"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_shelter_dist"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:layout_weight="1"
+                                android:gravity="end"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tv_shelter_name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_shelter_address"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/tv_shelter_meta"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:textColor="@color/text_muted"
+                            android:textSize="12sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_shelter_navigate"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="12dp"
+                            android:text="Get Directions"
+                            android:textAllCaps="false"
+                            android:textColor="@color/white"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/shelter_green"
+                            app:cornerRadius="12dp"
+                            app:icon="@drawable/ic_directions"
+                            app:iconTint="@color/white" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
 
             </FrameLayout>
 

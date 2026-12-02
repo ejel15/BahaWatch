@@ -30,7 +30,7 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <!-- Report image -->
+            <!-- Report image (real captured photo when available, procedural preview otherwise) -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="82dp"
                 android:layout_height="82dp"
@@ -38,10 +38,24 @@
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp">
 
-                <com.dlsu.bahawatch.views.FloodPhotoView
-                    android:id="@+id/iv_thumb"
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
+                    android:layout_height="match_parent">
+
+                    <com.dlsu.bahawatch.views.FloodPhotoView
+                        android:id="@+id/iv_thumb"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+
+                    <ImageView
+                        android:id="@+id/iv_thumb_real"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="Flood report photo"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
+
+                </FrameLayout>
 
             </com.google.android.material.card.MaterialCardView>
 

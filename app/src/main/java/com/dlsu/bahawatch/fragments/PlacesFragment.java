@@ -16,7 +16,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.dlsu.bahawatch.R;
 import com.dlsu.bahawatch.adapters.PlaceAdapter;
-import com.dlsu.bahawatch.data.MockData;
+import com.dlsu.bahawatch.api.LocationService;
+import com.dlsu.bahawatch.data.BahaWatchRepository;
 import com.dlsu.bahawatch.data.Session;
 import com.dlsu.bahawatch.model.SavedPlace;
 import com.google.android.material.chip.ChipGroup;
@@ -26,9 +27,13 @@ import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.util.List;
 import java.util.Locale;
 
-/** Save Places: frequent locations with an alert radius each. */
+/**
+ * Saved Places tab: lets logged-in users add, geocode, edit, toggle alerts, and delete
+ * monitored locations stored in Room SQLite.
+ */
 public class PlacesFragment extends Fragment {
 
     private PlaceAdapter adapter;
@@ -52,7 +57,7 @@ public class PlacesFragment extends Fragment {
         tvNoPlaces = view.findViewById(R.id.tv_no_places);
         RecyclerView rv = view.findViewById(R.id.rv_places);
         rv.setLayoutManager(new LinearLayoutManager(requireContext()));
-        adapter = new PlaceAdapter(MockData.getSavedPlaces(), new PlaceAdapter.Listener() {
+        adapter = new PlaceAdapter(new PlaceAdapter.Listener() {
             @Override
             public void onPlaceClick(SavedPlace place) {
                 showPlaceDialog(place);
@@ -61,6 +66,7 @@ public class PlacesFragment extends Fragment {
             @Override
             public void onAlertsToggled(SavedPlace place, boolean on) {
                 place.alertsOn = on;
+                BahaWatchRepository.updatePlace(place);
                 Snackbar.make(view, (on ? "Alerts on for " : "Alerts off for ") + place.name,
                         Snackbar.LENGTH_SHORT).show();
             }
@@ -78,11 +84,12 @@ public class PlacesFragment extends Fragment {
     }
 
     private void refresh() {
-        adapter.refresh();
-        tvNoPlaces.setVisibility(MockData.getSavedPlaces().isEmpty() ? View.VISIBLE : View.GONE);
+        List<SavedPlace> places = BahaWatchRepository.getSavedPlaces();
+        adapter.submit(places);
+        tvNoPlaces.setVisibility(places.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
-    /** Add a place (existing == null) or edit / delete one. */
+    /** Opens dialog to add a new geocoded saved place or edit/delete an existing one. */
     private void showPlaceDialog(@Nullable SavedPlace existing) {
         View form = getLayoutInflater().inflate(R.layout.dialog_place, null);
         TextInputLayout tilName = form.findViewById(R.id.til_place_name);
@@ -92,7 +99,6 @@ public class PlacesFragment extends Fragment {
         Slider slider = form.findViewById(R.id.slider_radius);
         ChipGroup types = form.findViewById(R.id.cg_place_type);
 
-        // Quick-pick chips fill in the name
         types.setOnCheckedStateChangeListener((group, ids) -> {
             if (ids.isEmpty()) return;
             int id = ids.get(0);
@@ -107,7 +113,7 @@ public class PlacesFragment extends Fragment {
         if (existing != null) {
             etName.setText(existing.name);
             etAddress.setText(existing.address);
-            slider.setValue(existing.radiusKm);
+            slider.setValue(Math.max(slider.getValueFrom(), Math.min(slider.getValueTo(), existing.radiusKm)));
             types.setVisibility(View.GONE);
         }
         tvRadius.setText(String.format(Locale.US, "%.1f km", slider.getValue()));
@@ -115,11 +121,11 @@ public class PlacesFragment extends Fragment {
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(existing == null ? "Add a place" : "Edit place")
                 .setView(form)
-                .setPositiveButton("Save", null) // click handled below so we can validate
+                .setPositiveButton("Save", null)
                 .setNegativeButton("Cancel", null);
         if (existing != null) {
             builder.setNeutralButton("Delete", (d, w) -> {
-                MockData.removePlace(existing);
+                BahaWatchRepository.removePlace(existing);
                 refresh();
                 Snackbar.make(requireView(), existing.name + " removed", Snackbar.LENGTH_SHORT).show();
             });
@@ -128,23 +134,33 @@ public class PlacesFragment extends Fragment {
         AlertDialog dialog = builder.create();
         dialog.setOnShowListener(d -> dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(b -> {
             String name = etName.getText() == null ? "" : etName.getText().toString().trim();
-            String address = etAddress.getText() == null ? "" : etAddress.getText().toString().trim();
+            String rawAddress = etAddress.getText() == null ? "" : etAddress.getText().toString().trim();
             if (name.isEmpty()) {
                 tilName.setError("Give this place a name");
                 return;
             }
-            if (address.isEmpty()) address = "Metro Manila";
+            String finalAddress = rawAddress.isEmpty() ? BahaWatchRepository.getUserArea() : rawAddress;
+            float radius = slider.getValue();
 
-            // TODO (Firebase + Geolocation): geocode the address and save to Firestore
-            if (existing == null) {
-                MockData.addPlace(name, address, slider.getValue());
-            } else {
-                existing.name = name;
-                existing.address = address;
-                existing.radiusKm = slider.getValue();
-            }
-            refresh();
-            dialog.dismiss();
+            b.setEnabled(false);
+            LocationService.geocodeAddress(requireContext(), finalAddress, (lat, lng, resolved) -> {
+                if (!isAdded()) return;
+                if (existing == null) {
+                    BahaWatchRepository.addPlace(name, finalAddress, radius, lat, lng);
+                } else {
+                    existing.name = name;
+                    existing.address = finalAddress;
+                    existing.radiusKm = radius;
+                    existing.latitude = lat;
+                    existing.longitude = lng;
+                    BahaWatchRepository.updatePlace(existing);
+                }
+                refresh();
+                dialog.dismiss();
+                if (getView() != null) {
+                    Snackbar.make(getView(), name + " pinned on map", Snackbar.LENGTH_SHORT).show();
+                }
+            });
         }));
         dialog.show();
     }

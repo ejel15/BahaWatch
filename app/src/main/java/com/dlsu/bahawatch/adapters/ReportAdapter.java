@@ -5,6 +5,7 @@ import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -13,12 +14,13 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.dlsu.bahawatch.R;
 import com.dlsu.bahawatch.model.Depth;
 import com.dlsu.bahawatch.model.FloodReport;
+import com.dlsu.bahawatch.util.ImageLoader;
 import com.dlsu.bahawatch.views.FloodPhotoView;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** List of flood reports (Floods tab list view and Me > My reports). */
+/** RecyclerView adapter for flood reports (Floods list view, pin preview card, and Profile history). */
 public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.Holder> {
 
     public interface OnReportClickListener {
@@ -58,15 +60,17 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.Holder> {
         return items.size();
     }
 
-    /** Public so the map's pin preview card can reuse the same row layout. */
+    /** Reusable ViewHolder also used by HomeFragment's map pin preview card. */
     public static class Holder extends RecyclerView.ViewHolder {
         final FloodPhotoView thumb;
+        final ImageView thumbReal;
         final TextView tvStreet, tvArea, tvDepth, tvTime, tvExpiry, tvConfirms;
         final View depthDot;
 
         public Holder(@NonNull View itemView) {
             super(itemView);
             thumb = itemView.findViewById(R.id.iv_thumb);
+            thumbReal = itemView.findViewById(R.id.iv_thumb_real);
             tvStreet = itemView.findViewById(R.id.tv_street);
             tvArea = itemView.findViewById(R.id.tv_area);
             tvDepth = itemView.findViewById(R.id.tv_depth);
@@ -78,14 +82,24 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.Holder> {
 
         public void bind(FloodReport r) {
             int color = Depth.color(itemView.getContext(), r.depth);
-            thumb.setSeed(r.id);
-            thumb.setDepth(r.depth);
+
+            if (thumbReal != null && ImageLoader.hasValidPhoto(r.photoPath)) {
+                thumb.setVisibility(View.GONE);
+                thumbReal.setVisibility(View.VISIBLE);
+                ImageLoader.loadInto(thumbReal, r.photoPath, 240, 240);
+            } else {
+                if (thumbReal != null) thumbReal.setVisibility(View.GONE);
+                thumb.setVisibility(View.VISIBLE);
+                thumb.setSeed(r.id);
+                thumb.setDepth(r.depth);
+            }
+
             tvStreet.setText(r.street);
             tvArea.setText(r.mine ? r.area + " · by you" : r.area);
             tvDepth.setText(Depth.label(r.depth));
             tvDepth.setTextColor(color);
             depthDot.setBackgroundTintList(ColorStateList.valueOf(color));
-            tvTime.setText("  ·  " + r.timeAgo());
+            tvTime.setText(r.timeAgo());
             tvConfirms.setText("✓ " + r.confirmations);
             if (r.isUnconfirmed()) {
                 tvExpiry.setVisibility(View.VISIBLE);

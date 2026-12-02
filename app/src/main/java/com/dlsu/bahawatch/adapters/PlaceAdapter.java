@@ -12,14 +12,15 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.dlsu.bahawatch.R;
-import com.dlsu.bahawatch.data.MockData;
+import com.dlsu.bahawatch.data.BahaWatchRepository;
 import com.dlsu.bahawatch.model.SavedPlace;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Saved places with their alert radius and an on/off switch. */
+/** RecyclerView adapter displaying saved places with live nearby flood count and alert switches. */
 public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.Holder> {
 
     public interface Listener {
@@ -27,16 +28,17 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.Holder> {
         void onAlertsToggled(SavedPlace place, boolean on);
     }
 
-    private final List<SavedPlace> places;
+    private final List<SavedPlace> places = new ArrayList<>();
     private final Listener listener;
 
-    public PlaceAdapter(List<SavedPlace> places, Listener listener) {
-        this.places = places;
+    public PlaceAdapter(Listener listener) {
         this.listener = listener;
     }
 
     @SuppressLint("NotifyDataSetChanged")
-    public void refresh() {
+    public void submit(List<SavedPlace> updated) {
+        places.clear();
+        places.addAll(updated);
         notifyDataSetChanged();
     }
 
@@ -57,7 +59,7 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.Holder> {
         String lower = p.name.toLowerCase(Locale.ROOT);
         h.icon.setImageResource(lower.contains("home") ? R.drawable.ic_home : R.drawable.ic_place);
 
-        int nearby = MockData.countReportsNear(p);
+        int nearby = BahaWatchRepository.countReportsNear(p);
         if (nearby == 0) {
             h.tvNearby.setText("No active floods nearby");
             h.tvNearby.setTextColor(ContextCompat.getColor(h.itemView.getContext(), R.color.success));
@@ -66,7 +68,6 @@ public class PlaceAdapter extends RecyclerView.Adapter<PlaceAdapter.Holder> {
             h.tvNearby.setTextColor(ContextCompat.getColor(h.itemView.getContext(), R.color.depth_waist));
         }
 
-        // Clear the old listener first so recycling a row doesn't fire it
         h.swAlerts.setOnCheckedChangeListener(null);
         h.swAlerts.setChecked(p.alertsOn);
         h.swAlerts.setOnCheckedChangeListener((b, checked) -> listener.onAlertsToggled(p, checked));
