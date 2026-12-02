@@ -99,6 +99,13 @@ public class MainActivity extends AppCompatActivity {
         updateFab(menuId);
     }
 
+    /** Lets fragments show or hide the Report Flood FAB (e.g., when a map preview card is open). */
+    public void setFabVisible(boolean visible) {
+        if (fabReport != null && currentTab == R.id.nav_home) {
+            fabReport.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
+    }
+
     private void updateFab(int menuId) {
         fabReport.setVisibility(menuId == R.id.nav_home ? View.VISIBLE : View.GONE);
     }

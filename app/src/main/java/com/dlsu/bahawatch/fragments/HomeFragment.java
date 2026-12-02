@@ -1,6 +1,7 @@
 package com.dlsu.bahawatch.fragments;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.net.Uri;
@@ -179,6 +180,7 @@ public class HomeFragment extends Fragment {
         refreshUserGps(false);
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private void setupMap(View view) {
         buildLegend(view.findViewById(R.id.legend_row));
         mapView.setTileSource(TileSourceFactory.MAPNIK);
@@ -245,6 +247,22 @@ public class HomeFragment extends Fragment {
         if (mapView != null) mapView.onPause();
     }
 
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (mapView != null) {
+            mapView.onDetach();
+            mapView = null;
+        }
+        syncFabVisibility(false);
+    }
+
+    private void syncFabVisibility(boolean previewOpen) {
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).setFabVisible(!previewOpen);
+        }
+    }
+
     private void applyViewMode() {
         mapContainer.setVisibility(FilterState.showList ? View.GONE : View.VISIBLE);
         rvReports.setVisibility(FilterState.showList ? View.VISIBLE : View.GONE);
@@ -278,9 +296,11 @@ public class HomeFragment extends Fragment {
             pinPreview.setOnClickListener(v -> openDetails(finalMatched));
             pinPreview.setVisibility(View.VISIBLE);
             shelterPreview.setVisibility(View.GONE);
+            syncFabVisibility(true);
         } else {
             selectedReportId = null;
             pinPreview.setVisibility(View.GONE);
+            syncFabVisibility(selectedShelter != null && shelterPreview.getVisibility() == View.VISIBLE);
         }
 
         tvEmpty.setVisibility(shown.isEmpty() && FilterState.showList ? View.VISIBLE : View.GONE);
@@ -308,6 +328,7 @@ public class HomeFragment extends Fragment {
                     selectedShelter = null;
                     pinPreview.setVisibility(View.GONE);
                     shelterPreview.setVisibility(View.GONE);
+                    syncFabVisibility(false);
                     renderMapOverlays(shownReports);
                 }
                 return false;
@@ -391,6 +412,7 @@ public class HomeFragment extends Fragment {
             previewHolder.bind(report);
             pinPreview.setOnClickListener(v -> openDetails(report));
             pinPreview.setVisibility(View.VISIBLE);
+            syncFabVisibility(true);
             renderMapOverlays(shownReports);
             return true;
         });
@@ -423,6 +445,7 @@ public class HomeFragment extends Fragment {
         });
 
         shelterPreview.setVisibility(View.VISIBLE);
+        syncFabVisibility(true);
     }
 
     private void openDetails(FloodReport report) {

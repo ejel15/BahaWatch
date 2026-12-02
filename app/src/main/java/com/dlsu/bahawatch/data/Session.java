@@ -142,6 +142,7 @@ public final class Session {
     }
 
     public static void logOut() {
+        FilterState.reset();
         continueAsGuest();
     }
 

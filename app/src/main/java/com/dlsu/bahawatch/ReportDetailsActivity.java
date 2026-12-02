@@ -76,7 +76,7 @@ public class ReportDetailsActivity extends AppCompatActivity {
         }
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
-        toolbar.setNavigationOnClickListener(v -> finish());
+        toolbar.setNavigationOnClickListener(v -> navigateBack());
 
         photo = findViewById(R.id.photo);
         ivPhotoReal = findViewById(R.id.iv_photo_real);
@@ -311,6 +311,18 @@ public class ReportDetailsActivity extends AppCompatActivity {
     private void setButtonsEnabled(boolean enabled) {
         btnConfirm.setEnabled(enabled);
         btnClear.setEnabled(enabled);
+        float alpha = enabled ? 1.0f : 0.42f;
+        btnConfirm.setAlpha(alpha);
+        btnClear.setAlpha(alpha);
+    }
+
+    private void navigateBack() {
+        if (isTaskRoot()) {
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+        }
+        finish();
     }
 
     private void vote(int vote) {

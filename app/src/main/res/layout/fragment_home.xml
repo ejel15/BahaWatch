@@ -399,7 +399,7 @@
                                 android:paddingVertical="4dp"
                                 android:text="EVACUATION CENTER"
                                 android:textColor="@color/shelter_green"
-                                android:textSize="10sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
 
                             <TextView

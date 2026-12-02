@@ -145,6 +145,8 @@ public class SubmitReportActivity extends AppCompatActivity {
         }
 
         refreshGps();
+        // Pre-warm live Open-Meteo weather in case user opened Report Flood before Home finished loading
+        OpenMeteoService.fetchWeather(reportLat, reportLng, reportArea, false, data -> { });
     }
 
     private void startCameraX() {
@@ -335,7 +337,9 @@ public class SubmitReportActivity extends AppCompatActivity {
     }
 
     private void updateSubmitState() {
-        btnSubmit.setEnabled(photoTaken && selectedDepth >= 0);
+        boolean ready = photoTaken && selectedDepth >= 0;
+        btnSubmit.setEnabled(ready);
+        btnSubmit.setAlpha(ready ? 1.0f : 0.45f);
         if (!photoTaken && selectedDepth < 0) {
             tvSubmitHint.setText("Capture or choose a photo and select the flood depth");
         } else if (!photoTaken) {

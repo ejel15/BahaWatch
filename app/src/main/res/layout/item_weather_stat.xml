@@ -17,8 +17,8 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="vertical"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="20dp">
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="18dp">
 
         <!-- Small accent -->
         <View
@@ -32,9 +32,11 @@
             android:id="@+id/tv_stat_value"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="14dp"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:textColor="@color/text_primary"
-            android:textSize="23sp"
+            android:textSize="19sp"
             android:textStyle="bold" />
 
         <!-- Description -->

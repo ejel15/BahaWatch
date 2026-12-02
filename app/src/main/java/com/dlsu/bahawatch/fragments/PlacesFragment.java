@@ -1,7 +1,10 @@
 package com.dlsu.bahawatch.fragments;
 
+import android.annotation.SuppressLint;
 import android.content.DialogInterface;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
@@ -102,6 +105,7 @@ public class PlacesFragment extends Fragment {
     }
 
     /** Opens dialog with interactive map picker to add or edit/delete a saved place. */
+    @SuppressLint("ClickableViewAccessibility")
     private void showPlaceDialog(@Nullable SavedPlace existing) {
         View form = getLayoutInflater().inflate(R.layout.dialog_place, null);
         TextInputLayout tilName = form.findViewById(R.id.til_place_name);
@@ -115,7 +119,8 @@ public class PlacesFragment extends Fragment {
 
         final double[] pickedLat = {existing != null ? existing.latitude : BahaWatchRepository.getUserLat()};
         final double[] pickedLng = {existing != null ? existing.longitude : BahaWatchRepository.getUserLng()};
-        final boolean[] pickedByMapTap = {existing != null};
+        final boolean[] pickedByMapTap = {false};
+        final boolean[] updatingAddressFromMap = {false};
         final String[] initialAddress = {existing != null ? existing.address : ""};
 
         if (existing != null) {
@@ -125,6 +130,17 @@ public class PlacesFragment extends Fragment {
             types.setVisibility(View.GONE);
         }
         tvRadius.setText(String.format(Locale.US, "%.1f km", slider.getValue()));
+
+        // If the user manually edits the address field, treat it as a typed address to forward-geocode
+        etAddress.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable s) {
+                if (!updatingAddressFromMap[0]) {
+                    pickedByMapTap[0] = false;
+                }
+            }
+        });
 
         // Configure interactive mini OpenStreetMap picker
         pickerMap.setTileSource(TileSourceFactory.MAPNIK);
@@ -152,7 +168,11 @@ public class PlacesFragment extends Fragment {
                 tvPickerHint.setText(String.format(Locale.US, "Pinned: %.4f, %.4f", pickedLat[0], pickedLng[0]));
                 LocationService.reverseGeocodePoint(requireContext(), pickedLat[0], pickedLng[0],
                         (street, area) -> {
-                            if (isAdded()) etAddress.setText(street + ", " + area);
+                            if (isAdded()) {
+                                updatingAddressFromMap[0] = true;
+                                etAddress.setText(street + ", " + area);
+                                updatingAddressFromMap[0] = false;
+                            }
                         });
                 redrawPickerOverlay(pickerMap, pickedLat[0], pickedLng[0], slider.getValue(), brandBlue, this);
                 return true;
@@ -221,7 +241,10 @@ public class PlacesFragment extends Fragment {
                 }
             });
         });
-        dialog.setOnDismissListener(d -> pickerMap.onPause());
+        dialog.setOnDismissListener(d -> {
+            pickerMap.onPause();
+            pickerMap.onDetach();
+        });
         dialog.show();
     }
 
