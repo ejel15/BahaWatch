@@ -23,8 +23,8 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true"
-        android:clipToPadding="false">
+        android:clipToPadding="false"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -37,7 +37,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
                 android:text="Help keep others safe"
                 android:textColor="@color/text_primary"
                 android:textSize="25sp"
@@ -46,8 +46,8 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="7dp"
-                android:text="Share the current flood situation in your area with the community."
+                android:layout_marginTop="6dp"
+                android:text="Capture real-time flood proof with CameraX or choose a photo from your gallery."
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp"
                 android:lineSpacingExtra="3dp" />
@@ -56,7 +56,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
+                android:layout_marginTop="24dp"
                 android:text="01  Add a Photo"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
@@ -65,15 +65,15 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
+                android:layout_marginTop="4dp"
                 android:layout_marginBottom="12dp"
-                android:text="Take a clear photo showing the flooded area."
+                android:text="Take a live photo showing the water depth or pick an existing image."
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
-                android:layout_height="260dp"
+                android:layout_height="270dp"
                 app:cardBackgroundColor="@color/surface"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp"
@@ -85,27 +85,35 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent">
 
-                    <!-- Camera placeholder -->
+                    <!-- Real CameraX PreviewView -->
+                    <androidx.camera.view.PreviewView
+                        android:id="@+id/camera_preview"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:visibility="gone" />
+
+                    <!-- Fallback viewfinder when camera permission or hardware isn't active -->
                     <LinearLayout
                         android:id="@+id/layout_viewfinder"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:orientation="vertical"
-                        android:paddingBottom="55dp">
+                        android:paddingBottom="56dp">
 
                         <ImageView
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
+                            android:layout_width="46dp"
+                            android:layout_height="46dp"
                             android:src="@drawable/ic_camera"
                             android:contentDescription="Camera"
                             app:tint="@color/brand_blue" />
 
                         <TextView
+                            android:id="@+id/tv_camera_status"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:text="Camera Preview"
+                            android:layout_marginTop="10dp"
+                            android:text="CameraX Ready"
                             android:textColor="@color/text_primary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
@@ -113,14 +121,23 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="5dp"
-                            android:text="Tap the shutter below to take a photo"
+                            android:layout_marginTop="4dp"
+                            android:text="Tap shutter to capture or Gallery to pick a photo"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
 
                     </LinearLayout>
 
-                    <!-- Taken photo -->
+                    <!-- Captured real photo preview -->
+                    <ImageView
+                        android:id="@+id/iv_captured_photo"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="Captured flood photo"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
+
+                    <!-- Procedural fallback preview if device lacks camera hardware -->
                     <com.dlsu.bahawatch.views.FloodPhotoView
                         android:id="@+id/photo_preview"
                         android:layout_width="match_parent"
@@ -135,7 +152,25 @@
                         android:background="@color/white"
                         android:alpha="0" />
 
-                    <!-- Camera button -->
+                    <!-- Gallery button -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_pick_gallery"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="42dp"
+                        android:layout_gravity="bottom|start"
+                        android:layout_margin="14dp"
+                        android:text="Gallery"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        app:backgroundTint="#CC232428"
+                        app:cornerRadius="12dp"
+                        app:icon="@drawable/ic_photo_library"
+                        app:iconSize="16dp"
+                        app:iconTint="@color/white" />
+
+                    <!-- Camera shutter button -->
                     <com.google.android.material.floatingactionbutton.FloatingActionButton
                         android:id="@+id/btn_shutter"
                         android:layout_width="wrap_content"
@@ -151,16 +186,18 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_retake"
                         android:layout_width="wrap_content"
-                        android:layout_height="44dp"
+                        android:layout_height="42dp"
                         android:layout_gravity="bottom|end"
-                        android:layout_margin="12dp"
+                        android:layout_margin="14dp"
                         android:text="Retake"
                         android:textAllCaps="false"
                         android:textColor="@color/white"
+                        android:textSize="12sp"
                         android:visibility="gone"
                         app:backgroundTint="@color/brand_blue"
                         app:cornerRadius="12dp"
                         app:icon="@drawable/ic_camera"
+                        app:iconSize="16dp"
                         app:iconTint="@color/white" />
 
                 </FrameLayout>
@@ -171,7 +208,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="30dp"
+                android:layout_marginTop="28dp"
                 android:text="02  Flood Depth"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
@@ -180,9 +217,9 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
+                android:layout_marginTop="4dp"
                 android:layout_marginBottom="12dp"
-                android:text="Select the estimated depth of the flood."
+                android:text="Select the estimated depth using the MMDA flood gauge."
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
@@ -202,7 +239,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="30dp"
+                android:layout_marginTop="28dp"
                 android:text="03  Additional Details"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
@@ -211,9 +248,9 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
+                android:layout_marginTop="4dp"
                 android:layout_marginBottom="12dp"
-                android:text="Add anything that might help others understand the situation."
+                android:text="Share passability tips, landmarks, or traffic advisories."
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
@@ -229,7 +266,7 @@
                 app:boxCornerRadiusBottomEnd="16dp"
                 app:boxStrokeWidth="0dp"
                 app:counterEnabled="true"
-                app:counterMaxLength="120"
+                app:counterMaxLength="160"
                 app:hintTextColor="@color/text_secondary">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -238,7 +275,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="top"
                     android:inputType="textMultiLine|textCapSentences"
-                    android:maxLength="120"
+                    android:maxLength="160"
                     android:minLines="3"
                     android:padding="16dp"
                     android:textColor="@color/text_primary"
@@ -251,7 +288,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="30dp"
+                android:layout_marginTop="28dp"
                 android:text="04  Report Location"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
@@ -272,7 +309,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:padding="18dp">
+                    android:padding="16dp">
 
                     <ImageView
                         android:layout_width="28dp"
@@ -300,11 +337,20 @@
                             android:id="@+id/tv_location_meta"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="5dp"
+                            android:layout_marginTop="4dp"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
 
                     </LinearLayout>
+
+                    <ImageButton
+                        android:id="@+id/btn_refresh_gps"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Refresh GPS"
+                        android:src="@drawable/ic_refresh"
+                        app:tint="@color/brand_blue" />
 
                 </LinearLayout>
 

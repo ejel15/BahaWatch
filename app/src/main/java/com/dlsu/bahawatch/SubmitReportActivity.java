@@ -1,40 +1,86 @@
 package com.dlsu.bahawatch;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.camera.core.CameraSelector;
+import androidx.camera.core.ImageCapture;
+import androidx.camera.core.ImageCaptureException;
+import androidx.camera.core.Preview;
+import androidx.camera.lifecycle.ProcessCameraProvider;
+import androidx.camera.view.PreviewView;
 import androidx.core.content.ContextCompat;
 
-import com.dlsu.bahawatch.data.MockData;
+import com.dlsu.bahawatch.api.LocationService;
+import com.dlsu.bahawatch.data.BahaWatchRepository;
 import com.dlsu.bahawatch.model.Depth;
 import com.dlsu.bahawatch.model.FloodReport;
+import com.dlsu.bahawatch.util.AlertNotifier;
+import com.dlsu.bahawatch.util.ImageLoader;
 import com.dlsu.bahawatch.views.FloodPhotoView;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.common.util.concurrent.ListenableFuture;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.Locale;
+import java.util.Random;
 
 /**
- * Submit Flood Report: photo + depth + optional note. Location and time are attached
- * automatically. The camera is simulated for now (tap the shutter to "take" a photo).
+ * Submit Flood Report screen featuring real CameraX live preview + JPEG capture,
+ * gallery photo import, real GPS + reverse geocoding, MMDA flood depth picker,
+ * and automatic nearby-place notification triggering upon submission.
  */
 public class SubmitReportActivity extends AppCompatActivity {
 
     private final MaterialCardView[] depthCards = new MaterialCardView[Depth.COUNT];
     private int selectedDepth = -1;
     private boolean photoTaken = false;
+    private String capturedPhotoPath = null;
+    private boolean cameraBound = false;
 
+    private double reportLat;
+    private double reportLng;
+    private String reportStreet;
+    private String reportArea;
+
+    private PreviewView cameraPreview;
+    private ImageCapture imageCapture;
+    private ImageView ivCapturedPhoto;
     private FloodPhotoView photoPreview;
     private View viewfinder, flash, shutter;
-    private MaterialButton btnRetake, btnSubmit;
-    private TextView tvSubmitHint;
+    private MaterialButton btnRetake, btnSubmit, btnGallery;
+    private TextView tvSubmitHint, tvLocation, tvLocationMeta, tvCameraStatus;
     private TextInputEditText etNote;
+
+    private final ActivityResultLauncher<String> cameraPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) startCameraX();
+                else tvCameraStatus.setText("Camera permission denied · use Gallery or simulated shutter");
+            });
+
+    private final ActivityResultLauncher<String[]> locationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), res -> refreshGps());
+
+    private final ActivityResultLauncher<String> galleryPicker =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), this::handlePickedImage);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,6 +90,8 @@ public class SubmitReportActivity extends AppCompatActivity {
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setNavigationOnClickListener(v -> finish());
 
+        cameraPreview = findViewById(R.id.camera_preview);
+        ivCapturedPhoto = findViewById(R.id.iv_captured_photo);
         photoPreview = findViewById(R.id.photo_preview);
         photoPreview.setCornerRadiusDp(0);
         viewfinder = findViewById(R.id.layout_viewfinder);
@@ -51,21 +99,197 @@ public class SubmitReportActivity extends AppCompatActivity {
         shutter = findViewById(R.id.btn_shutter);
         btnRetake = findViewById(R.id.btn_retake);
         btnSubmit = findViewById(R.id.btn_submit);
+        btnGallery = findViewById(R.id.btn_pick_gallery);
         tvSubmitHint = findViewById(R.id.tv_submit_hint);
+        tvLocation = findViewById(R.id.tv_location);
+        tvLocationMeta = findViewById(R.id.tv_location_meta);
+        tvCameraStatus = findViewById(R.id.tv_camera_status);
         etNote = findViewById(R.id.et_note);
 
-        // TODO (Camera): replace with CameraX preview + ImageCapture
-        shutter.setOnClickListener(v -> takePhoto());
+        // Initialize location from current cache then fetch live GPS
+        reportLat = BahaWatchRepository.getUserLat();
+        reportLng = BahaWatchRepository.getUserLng();
+        reportStreet = BahaWatchRepository.getUserStreet();
+        reportArea = BahaWatchRepository.getUserArea();
+        bindLocationCard(BahaWatchRepository.getGpsAccuracyMeters(), BahaWatchRepository.isUsingLiveGps());
+
+        findViewById(R.id.btn_refresh_gps).setOnClickListener(v -> {
+            if (!LocationService.hasLocationPermission(this)) {
+                locationPermissionLauncher.launch(new String[]{
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                });
+            } else {
+                refreshGps();
+            }
+        });
+
+        shutter.setOnClickListener(v -> capturePhoto());
         btnRetake.setOnClickListener(v -> retakePhoto());
+        btnGallery.setOnClickListener(v -> galleryPicker.launch("image/*"));
 
         buildDepthOptions();
-
-        // TODO (Geolocation): FusedLocationProviderClient + Geocoder for the street name
-        ((TextView) findViewById(R.id.tv_location)).setText(MockData.USER_STREET + ", " + MockData.USER_AREA);
-        ((TextView) findViewById(R.id.tv_location_meta)).setText("GPS · ±12 m · attached automatically with the time");
-
         btnSubmit.setOnClickListener(v -> submit());
         updateSubmitState();
+
+        // Start CameraX if permission granted, else prompt once
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED) {
+            startCameraX();
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+        }
+
+        refreshGps();
+    }
+
+    private void startCameraX() {
+        ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(this);
+        future.addListener(() -> {
+            try {
+                ProcessCameraProvider provider = future.get();
+                Preview preview = new Preview.Builder().build();
+                preview.setSurfaceProvider(cameraPreview.getSurfaceProvider());
+
+                imageCapture = new ImageCapture.Builder()
+                        .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                        .build();
+
+                CameraSelector selector = provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)
+                        ? CameraSelector.DEFAULT_BACK_CAMERA
+                        : CameraSelector.DEFAULT_FRONT_CAMERA;
+
+                provider.unbindAll();
+                provider.bindToLifecycle(this, selector, preview, imageCapture);
+                cameraBound = true;
+                if (!photoTaken) {
+                    cameraPreview.setVisibility(View.VISIBLE);
+                    viewfinder.setVisibility(View.GONE);
+                }
+            } catch (Exception e) {
+                cameraBound = false;
+                cameraPreview.setVisibility(View.GONE);
+                viewfinder.setVisibility(View.VISIBLE);
+                tvCameraStatus.setText("No camera hardware · tap shutter or pick from Gallery");
+            }
+        }, ContextCompat.getMainExecutor(this));
+    }
+
+    private void capturePhoto() {
+        triggerFlash();
+        if (cameraBound && imageCapture != null) {
+            File photoFile = createPhotoFile();
+            ImageCapture.OutputFileOptions opts = new ImageCapture.OutputFileOptions.Builder(photoFile).build();
+            shutter.setEnabled(false);
+            imageCapture.takePicture(opts, ContextCompat.getMainExecutor(this),
+                    new ImageCapture.OnImageSavedCallback() {
+                        @Override
+                        public void onImageSaved(@NonNull ImageCapture.OutputFileResults output) {
+                            shutter.setEnabled(true);
+                            showCapturedRealPhoto(photoFile.getAbsolutePath());
+                        }
+
+                        @Override
+                        public void onError(@NonNull ImageCaptureException exc) {
+                            shutter.setEnabled(true);
+                            showFallbackPhoto();
+                        }
+                    });
+        } else {
+            showFallbackPhoto();
+        }
+    }
+
+    private void handlePickedImage(Uri uri) {
+        if (uri == null) return;
+        File dest = createPhotoFile();
+        try (InputStream in = getContentResolver().openInputStream(uri);
+             FileOutputStream out = new FileOutputStream(dest)) {
+            if (in == null) return;
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            showCapturedRealPhoto(dest.getAbsolutePath());
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not load selected photo.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private File createPhotoFile() {
+        File dir = new File(getFilesDir(), "report_photos");
+        if (!dir.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+        }
+        return new File(dir, "flood_" + System.currentTimeMillis() + ".jpg");
+    }
+
+    private void showCapturedRealPhoto(String path) {
+        capturedPhotoPath = path;
+        photoTaken = true;
+        cameraPreview.setVisibility(View.GONE);
+        viewfinder.setVisibility(View.GONE);
+        photoPreview.setVisibility(View.GONE);
+        ivCapturedPhoto.setVisibility(View.VISIBLE);
+        ImageLoader.loadInto(ivCapturedPhoto, path, 900, 700);
+        shutter.setVisibility(View.GONE);
+        btnRetake.setVisibility(View.VISIBLE);
+        updateSubmitState();
+    }
+
+    private void showFallbackPhoto() {
+        capturedPhotoPath = null;
+        photoTaken = true;
+        cameraPreview.setVisibility(View.GONE);
+        viewfinder.setVisibility(View.GONE);
+        ivCapturedPhoto.setVisibility(View.GONE);
+        photoPreview.setSeed(System.currentTimeMillis());
+        photoPreview.setDepth(selectedDepth >= 0 ? selectedDepth : Depth.KNEE);
+        photoPreview.setVisibility(View.VISIBLE);
+        shutter.setVisibility(View.GONE);
+        btnRetake.setVisibility(View.VISIBLE);
+        updateSubmitState();
+    }
+
+    private void retakePhoto() {
+        photoTaken = false;
+        capturedPhotoPath = null;
+        ivCapturedPhoto.setVisibility(View.GONE);
+        photoPreview.setVisibility(View.GONE);
+        if (cameraBound) {
+            cameraPreview.setVisibility(View.VISIBLE);
+            viewfinder.setVisibility(View.GONE);
+        } else {
+            cameraPreview.setVisibility(View.GONE);
+            viewfinder.setVisibility(View.VISIBLE);
+        }
+        shutter.setVisibility(View.VISIBLE);
+        btnRetake.setVisibility(View.GONE);
+        updateSubmitState();
+    }
+
+    private void triggerFlash() {
+        flash.setAlpha(0.85f);
+        flash.animate().alpha(0f).setDuration(220).start();
+    }
+
+    private void refreshGps() {
+        LocationService.fetchCurrentLocation(this, loc -> {
+            if (isFinishing() || isDestroyed()) return;
+            reportLat = loc.latitude;
+            reportLng = loc.longitude;
+            reportStreet = loc.street;
+            reportArea = loc.area;
+            bindLocationCard(loc.accuracyMeters, loc.liveGps);
+        });
+    }
+
+    private void bindLocationCard(float accuracyMeters, boolean liveGps) {
+        tvLocation.setText(reportStreet + ", " + reportArea);
+        String prefix = liveGps
+                ? String.format(Locale.US, "Live GPS · ±%.0f m", accuracyMeters)
+                : "Metro Manila GPS · DLSU fallback";
+        tvLocationMeta.setText(String.format(Locale.US, "%s · (%.4f, %.4f)", prefix, reportLat, reportLng));
     }
 
     private void buildDepthOptions() {
@@ -96,52 +320,44 @@ public class SubmitReportActivity extends AppCompatActivity {
             card.setStrokeColor(on ? Depth.color(this, d) : ContextCompat.getColor(this, R.color.divider));
             card.setStrokeWidth((int) ((on ? 2.5f : 1f) * dp));
             card.setCardBackgroundColor(on
-                    ? (Depth.color(this, d) & 0x00FFFFFF) | 0x1A000000
-                    : ContextCompat.getColor(this, R.color.white));
+                    ? (Depth.color(this, d) & 0x00FFFFFF) | 0x26000000
+                    : ContextCompat.getColor(this, R.color.surface));
         }
-        if (photoTaken) photoPreview.setDepth(depth);
-        updateSubmitState();
-    }
-
-    private void takePhoto() {
-        flash.setAlpha(1f);
-        flash.animate().alpha(0f).setDuration(250).start();
-        photoTaken = true;
-        photoPreview.setSeed(System.currentTimeMillis());
-        photoPreview.setDepth(selectedDepth >= 0 ? selectedDepth : Depth.KNEE);
-        photoPreview.setVisibility(View.VISIBLE);
-        viewfinder.setVisibility(View.GONE);
-        shutter.setVisibility(View.GONE);
-        btnRetake.setVisibility(View.VISIBLE);
-        updateSubmitState();
-    }
-
-    private void retakePhoto() {
-        photoTaken = false;
-        photoPreview.setVisibility(View.GONE);
-        viewfinder.setVisibility(View.VISIBLE);
-        shutter.setVisibility(View.VISIBLE);
-        btnRetake.setVisibility(View.GONE);
+        if (photoTaken && capturedPhotoPath == null) photoPreview.setDepth(depth);
         updateSubmitState();
     }
 
     private void updateSubmitState() {
         btnSubmit.setEnabled(photoTaken && selectedDepth >= 0);
         if (!photoTaken && selectedDepth < 0) {
-            tvSubmitHint.setText("Take a photo and choose the flood depth to submit");
+            tvSubmitHint.setText("Capture or choose a photo and select the flood depth");
         } else if (!photoTaken) {
-            tvSubmitHint.setText("Take a photo of the flooded area as proof");
+            tvSubmitHint.setText("Add a flood photo as visual proof");
         } else if (selectedDepth < 0) {
             tvSubmitHint.setText("Choose how deep the flood is");
         } else {
-            tvSubmitHint.setText("Nearby users will be asked to confirm your report");
+            tvSubmitHint.setText("GPS coordinates & timestamp will be saved to BahaWatch");
         }
     }
 
     private void submit() {
         String note = etNote.getText() == null ? "" : etNote.getText().toString().trim();
-        // TODO (Firebase): upload photo to Storage, then save the report in Firestore
-        FloodReport report = MockData.submitReport(selectedDepth, note);
+        // Slight jitter only when using fallback so multiple demo pins don't overlap identically
+        double lat = reportLat;
+        double lng = reportLng;
+        if (!BahaWatchRepository.isUsingLiveGps()) {
+            Random rnd = new Random();
+            lat += (rnd.nextDouble() - 0.5) * 0.0025;
+            lng += (rnd.nextDouble() - 0.5) * 0.0025;
+        }
+
+        FloodReport report = BahaWatchRepository.submitReport(
+                selectedDepth, note, capturedPhotoPath, lat, lng, reportStreet, reportArea
+        );
+
+        // Immediately check if this new report impacts any alert-enabled saved place
+        AlertNotifier.checkAndNotifyForReport(this, report);
+
         Toast.makeText(this, "Flood report posted. Thank you!", Toast.LENGTH_SHORT).show();
 
         Intent intent = new Intent(this, ReportDetailsActivity.class);
