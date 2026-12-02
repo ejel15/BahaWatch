@@ -1,16 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Used by the "Preview flood alert" demo (Android 13+ asks the user first) -->
+    <!-- Network for OpenStreetMap tiles, Open-Meteo weather API, and Nominatim geocoding -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Real-time GPS location for flood reporting, nearby confirmation checks, and weather -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- CameraX flood photo capture -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- Flood alert notifications (runtime prompt on Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Needed later when the real camera, GPS and Firebase are added:
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.INTERNET" />
-    -->
-
     <application
+        android:name=".BahaWatchApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -45,6 +52,10 @@
 
         <activity
             android:name=".ReportDetailsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".SafetyGuideActivity"
             android:exported="false" />
     </application>
 </manifest>

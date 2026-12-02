@@ -39,7 +39,12 @@
     <color name="warning">#F0B232</color>
     <color name="warning_bg">#483B24</color>
     <color name="warning_fg">#F0B232</color>
+    <color name="orange_bg">#4A2E1B</color>
+    <color name="orange_fg">#F47B39</color>
     <color name="danger">#ED4245</color>
+    <color name="danger_bg">#472025</color>
+    <color name="shelter_green">#23AFA5</color>
+    <color name="shelter_bg">#1B3B3A</color>
 
     <!-- Flood map colors -->
     <color name="map_land">#313338</color>
