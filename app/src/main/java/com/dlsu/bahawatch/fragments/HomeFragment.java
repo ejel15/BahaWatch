@@ -187,6 +187,19 @@ public class HomeFragment extends Fragment {
         mapView.getController().setZoom(13.0);
         // Center on Metro Manila so both Malate (DLSU) and Sampaloc/Quiapo/QC pins are visible
         mapView.getController().setCenter(new GeoPoint(14.5900, 120.9935));
+
+        // Let the user pan/zoom the map freely without the outer NestedScrollView stealing gestures
+        mapView.setOnTouchListener((v, event) -> {
+            int action = event.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN
+                    || action == android.view.MotionEvent.ACTION_MOVE) {
+                v.getParent().requestDisallowInterceptTouchEvent(true);
+            } else if (action == android.view.MotionEvent.ACTION_UP
+                    || action == android.view.MotionEvent.ACTION_CANCEL) {
+                v.getParent().requestDisallowInterceptTouchEvent(false);
+            }
+            return false;
+        });
     }
 
     private void refreshUserGps(boolean animateToUser) {
