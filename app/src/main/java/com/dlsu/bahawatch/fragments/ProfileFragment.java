@@ -20,8 +20,9 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.dlsu.bahawatch.R;
 import com.dlsu.bahawatch.ReportDetailsActivity;
+import com.dlsu.bahawatch.SafetyGuideActivity;
 import com.dlsu.bahawatch.adapters.ReportAdapter;
-import com.dlsu.bahawatch.data.MockData;
+import com.dlsu.bahawatch.data.BahaWatchRepository;
 import com.dlsu.bahawatch.data.Session;
 import com.dlsu.bahawatch.model.FloodReport;
 import com.dlsu.bahawatch.model.SavedPlace;
@@ -31,13 +32,15 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
 
-/** Me tab: account info, My Reports history, alert preview, log out. */
+/**
+ * Profile tab: displays persistent user account details, Room-backed contribution stats,
+ * editable My Report History, flood alert notification test, Emergency Safety Center shortcut, and logout.
+ */
 public class ProfileFragment extends Fragment {
 
     private ReportAdapter adapter;
     private View root;
 
-    // Asks for the notification permission on Android 13+
     private final ActivityResultLauncher<String> notificationPermission =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
                 if (granted) sendPreviewAlert();
@@ -83,12 +86,17 @@ public class ProfileFragment extends Fragment {
             }
         });
 
+        View btnSafety = view.findViewById(R.id.btn_profile_safety);
+        if (btnSafety != null) {
+            btnSafety.setOnClickListener(v ->
+                    startActivity(new Intent(requireContext(), SafetyGuideActivity.class)));
+        }
+
         view.findViewById(R.id.btn_logout).setOnClickListener(v ->
                 new MaterialAlertDialogBuilder(requireContext())
                         .setTitle("Log out?")
-                        .setMessage("You can still view the flood map as a guest.")
+                        .setMessage("Your saved places and reports remain safely stored in BahaWatch.")
                         .setPositiveButton("Log out", (d, w) -> {
-                            // TODO (Firebase): FirebaseAuth.getInstance().signOut()
                             Session.logOut();
                             GuestPrompt.goToLogin(requireActivity());
                         })
@@ -103,27 +111,29 @@ public class ProfileFragment extends Fragment {
     }
 
     private void bindStats() {
-        List<FloodReport> mine = MockData.getMyReports();
+        List<FloodReport> mine = BahaWatchRepository.getMyReports();
         int confirms = 0;
         for (FloodReport r : mine) confirms += r.confirmations;
 
         ((TextView) root.findViewById(R.id.tv_stat_reports)).setText(String.valueOf(mine.size()));
         ((TextView) root.findViewById(R.id.tv_stat_confirms)).setText(String.valueOf(confirms));
         ((TextView) root.findViewById(R.id.tv_stat_places)).setText(
-                String.valueOf(MockData.getSavedPlaces().size()));
+                String.valueOf(BahaWatchRepository.getSavedPlaces().size()));
 
         adapter.submit(mine);
         root.findViewById(R.id.tv_no_reports).setVisibility(mine.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
-    /** Picks the first saved place with alerts on and notifies about the closest report. */
+    /** Sends an immediate flood notification for the closest active report to an alert-enabled place. */
     private void sendPreviewAlert() {
-        for (SavedPlace place : MockData.getSavedPlaces()) {
+        for (SavedPlace place : BahaWatchRepository.getSavedPlaces()) {
             if (!place.alertsOn) continue;
-            FloodReport nearest = MockData.nearestReportTo(place);
+            FloodReport nearest = BahaWatchRepository.nearestReportTo(place);
             if (nearest != null) {
                 AlertNotifier.show(requireContext(), nearest, place);
-                Toast.makeText(requireContext(), "Alert sent. Check your notifications.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(),
+                        "Flood alert posted for " + place.name + ". Check notifications.",
+                        Toast.LENGTH_SHORT).show();
                 return;
             }
         }

@@ -326,7 +326,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginTop="16dp"
-                    android:text="Preview Flood Alert"
+                    android:text="Test Flood Alert Notification"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
                     android:textSize="14sp"
@@ -338,6 +338,27 @@
             </LinearLayout>
 
         </com.google.android.material.card.MaterialCardView>
+
+        <!-- EMERGENCY SAFETY SHORTCUT -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_profile_safety"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="16dp"
+            android:text="Emergency Hotlines &amp; Safety Guide"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/surface"
+            app:cornerRadius="16dp"
+            app:icon="@drawable/ic_shield"
+            app:iconGravity="textStart"
+            app:iconTint="@color/brand_teal"
+            app:strokeColor="@color/divider"
+            app:strokeWidth="1dp" />
 
         <!-- LOGOUT -->
         <com.google.android.material.button.MaterialButton
