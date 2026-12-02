@@ -1,9 +1,13 @@
 package com.dlsu.bahawatch;
 
+import android.Manifest;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
@@ -12,11 +16,15 @@ import com.dlsu.bahawatch.fragments.HomeFragment;
 import com.dlsu.bahawatch.fragments.PlacesFragment;
 import com.dlsu.bahawatch.fragments.ProfileFragment;
 import com.dlsu.bahawatch.fragments.WeatherFragment;
+import com.dlsu.bahawatch.util.AlertNotifier;
 import com.dlsu.bahawatch.util.GuestPrompt;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
-/** Hosts the four bottom tabs: Floods, Weather, Places, Me. */
+/**
+ * Main navigation host managing the four bottom tabs (Flood Map, Weather, Places, Profile),
+ * the Report Flood FAB, and runtime flood-alert notification permission on Android 13+.
+ */
 public class MainActivity extends AppCompatActivity {
 
     private static final String KEY_TAB = "tab";
@@ -24,6 +32,11 @@ public class MainActivity extends AppCompatActivity {
     private BottomNavigationView bottomNav;
     private ExtendedFloatingActionButton fabReport;
     private int currentTab = R.id.nav_home;
+
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                // Permission result handled automatically by AlertNotifier checks
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,22 +62,26 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState != null) {
             currentTab = savedInstanceState.getInt(KEY_TAB, R.id.nav_home);
         }
-        // Fragments are restored automatically after rotation; only add on first launch
         if (savedInstanceState == null) {
             showTab(currentTab);
+            // Proactively request notification permission for logged-in users so automatic
+            // saved-place flood alerts fire immediately upon report submission
+            if (!Session.isGuest() && Build.VERSION.SDK_INT >= 33
+                    && !AlertNotifier.hasPermission(this)) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
         } else {
             updateFab(currentTab);
         }
     }
 
-    /** Lets fragments jump to another tab, e.g. the weather pill on the Floods tab. */
+    /** Lets child fragments switch bottom tabs (e.g., tapping the rainfall card on Home). */
     public void selectTab(int menuId) {
         bottomNav.setSelectedItemId(menuId);
     }
 
     private void showTab(int menuId) {
         Fragment fragment;
-        // Note: if/else instead of switch, because R.id values aren't constants in AGP 8+
         if (menuId == R.id.nav_weather) {
             fragment = new WeatherFragment();
         } else if (menuId == R.id.nav_places) {

@@ -69,6 +69,20 @@ public final class LocationService {
         void onGeocoded(double lat, double lng, String resolvedAddress);
     }
 
+    public interface ReverseGeocodeCallback {
+        void onResolved(String street, String area);
+    }
+
+    /** Reverse-geocodes arbitrary map coordinates into a street & area label asynchronously. */
+    public static void reverseGeocodePoint(Context context, double lat, double lng,
+                                           ReverseGeocodeCallback callback) {
+        Context app = context.getApplicationContext();
+        EXECUTOR.execute(() -> {
+            String[] streetArea = reverseGeocodeSync(app, lat, lng);
+            MAIN.post(() -> callback.onResolved(streetArea[0], streetArea[1]));
+        });
+    }
+
     private LocationService() { }
 
     public static boolean hasLocationPermission(Context context) {
