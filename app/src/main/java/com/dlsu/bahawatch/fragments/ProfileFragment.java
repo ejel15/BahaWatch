@@ -119,6 +119,10 @@ public class ProfileFragment extends Fragment {
         ((TextView) root.findViewById(R.id.tv_stat_confirms)).setText(String.valueOf(confirms));
         ((TextView) root.findViewById(R.id.tv_stat_places)).setText(
                 String.valueOf(BahaWatchRepository.getSavedPlaces().size()));
+        TextView tvBadge = root.findViewById(R.id.tv_credibility_badge);
+        if (tvBadge != null) {
+            tvBadge.setText(BahaWatchRepository.getCurrentUserCredibilityBadge());
+        }
 
         adapter.submit(mine);
         root.findViewById(R.id.tv_no_reports).setVisibility(mine.isEmpty() ? View.VISIBLE : View.GONE);

@@ -95,11 +95,12 @@
                         android:textSize="13sp" />
 
                     <TextView
+                        android:id="@+id/tv_credibility_badge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="9dp"
-                        android:text="BahaWatch Member"
-                        android:textColor="@color/brand_blue"
+                        android:text="BahaWatch Verified Member"
+                        android:textColor="@color/success"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 

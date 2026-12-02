@@ -8,16 +8,17 @@ import androidx.room.RoomDatabase;
 
 /**
  * Singleton Room SQLite database for BahaWatch storing users, flood reports,
- * community verification votes, and saved alert places.
+ * community verification votes, anti-fake-news flags, and saved alert places.
  */
 @Database(
         entities = {
                 UserEntity.class,
                 FloodReportEntity.class,
                 ReportVoteEntity.class,
+                ReportFlagEntity.class,
                 SavedPlaceEntity.class
         },
-        version = 1,
+        version = 2,
         exportSchema = false
 )
 public abstract class BahaWatchDatabase extends RoomDatabase {
@@ -28,6 +29,7 @@ public abstract class BahaWatchDatabase extends RoomDatabase {
     public abstract UserDao userDao();
     public abstract FloodReportDao floodReportDao();
     public abstract ReportVoteDao reportVoteDao();
+    public abstract ReportFlagDao reportFlagDao();
     public abstract SavedPlaceDao savedPlaceDao();
 
     public static BahaWatchDatabase getInstance(Context context) {

@@ -9,6 +9,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.dlsu.bahawatch.R;
@@ -64,7 +65,7 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.Holder> {
     public static class Holder extends RecyclerView.ViewHolder {
         final FloodPhotoView thumb;
         final ImageView thumbReal;
-        final TextView tvStreet, tvArea, tvDepth, tvTime, tvExpiry, tvConfirms;
+        final TextView tvStreet, tvArea, tvDepth, tvTrustBadge, tvTime, tvExpiry, tvConfirms;
         final View depthDot;
 
         public Holder(@NonNull View itemView) {
@@ -74,6 +75,7 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.Holder> {
             tvStreet = itemView.findViewById(R.id.tv_street);
             tvArea = itemView.findViewById(R.id.tv_area);
             tvDepth = itemView.findViewById(R.id.tv_depth);
+            tvTrustBadge = itemView.findViewById(R.id.tv_trust_badge);
             tvTime = itemView.findViewById(R.id.tv_time);
             tvExpiry = itemView.findViewById(R.id.tv_expiry);
             tvConfirms = itemView.findViewById(R.id.tv_confirms);
@@ -99,9 +101,28 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.Holder> {
             tvDepth.setText(Depth.label(r.depth));
             tvDepth.setTextColor(color);
             depthDot.setBackgroundTintList(ColorStateList.valueOf(color));
+
+            if (tvTrustBadge != null) {
+                tvTrustBadge.setText(r.getTrustLabel());
+                int trustStatus = r.getTrustStatus();
+                if (trustStatus == FloodReport.TRUST_VERIFIED) {
+                    tvTrustBadge.setTextColor(ContextCompat.getColor(itemView.getContext(), R.color.success));
+                    tvTrustBadge.setBackgroundTintList(ColorStateList.valueOf(
+                            ContextCompat.getColor(itemView.getContext(), R.color.success_bg)));
+                } else if (trustStatus == FloodReport.TRUST_DISPUTED) {
+                    tvTrustBadge.setTextColor(ContextCompat.getColor(itemView.getContext(), R.color.danger));
+                    tvTrustBadge.setBackgroundTintList(ColorStateList.valueOf(
+                            ContextCompat.getColor(itemView.getContext(), R.color.danger_bg)));
+                } else {
+                    tvTrustBadge.setTextColor(ContextCompat.getColor(itemView.getContext(), R.color.text_secondary));
+                    tvTrustBadge.setBackgroundTintList(ColorStateList.valueOf(
+                            ContextCompat.getColor(itemView.getContext(), R.color.surface_raised)));
+                }
+            }
+
             tvTime.setText(r.timeAgo());
             tvConfirms.setText("✓ " + r.confirmations);
-            if (r.isUnconfirmed()) {
+            if (r.isUnconfirmed() || r.isSuppressedAsFakeOrCleared()) {
                 tvExpiry.setVisibility(View.VISIBLE);
                 tvExpiry.setText(r.expiryText());
             } else {

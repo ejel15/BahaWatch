@@ -42,9 +42,15 @@
   - Displays account info, contribution counts (Reports, Confirmations, Saved Places), complete personal report history (including expired reports), instant notification test button, and logout.
 
 ### Value-Add Extra Features (Exceeding Baseline Brief)
-1. **Metro Manila Evacuation Shelters on Map**: Toggleable safe-zone pins (`EvacuationShelter`) with capacity, amenities, real-time distance, and one-tap **Get Directions** via external Maps intent.
-2. **Emergency Hotlines & Flood Safety Center (`SafetyGuideActivity`)**: One-tap dial buttons for Philippine rescue hotlines (911, NDRRMC, MMDA 136, Red Cross 143, PAGASA, Manila DRRMO), full **MMDA Road Passability Guide**, and a persistent **Emergency Go-Bag Checklist** with progress bar.
-3. **Owner Report Management (Edit & Delete) + Share Flood Alert**: Report authors can edit flood depth/notes or delete their own reports directly from `ReportDetailsActivity`; any user can share a formatted flood alert summary (including map link and passability advice) via Android ShareSheet or open coordinates in external Maps.
+1. **Anti-Fake-News & Community Trust Shield**:
+   - **Live Camera Provenance**: Tracks whether proof was captured live via CameraX vs. uploaded from Gallery.
+   - **Live Weather Cross-Check**: Warns and requires confirmation if someone submits a flood report during dry weather (`< 0.5 mm/h` from Open-Meteo), and flags weather mismatches on the report card.
+   - **Community Trust Badges & Verified-Only Filter**: Every report shows `✓ Verified` (2+ nearby confirms), `Unverified`, or `⚠ Disputed`; commuters can toggle **Verified Reports Only** in the Filter sheet.
+   - **Flag as Fake / Misleading & Auto-Hide**: Logged-in users can flag suspicious reports with structured reasons (no flood, recycled photo, exaggerated depth, spam). At **3 flags** (or overwhelming "Cleared" consensus), the report is automatically hidden from the map and list.
+   - **Anti-Spam Cooldown & Reporter Credibility Badge**: Enforces a 30-second cooldown between submissions per user and displays a dynamic trust badge on Profile.
+2. **Metro Manila Evacuation Shelters on Map**: Toggleable safe-zone pins (`EvacuationShelter`) with capacity, amenities, real-time distance, and one-tap **Get Directions** via external Maps intent.
+3. **Emergency Hotlines & Flood Safety Center (`SafetyGuideActivity`)**: One-tap dial buttons for Philippine rescue hotlines (911, NDRRMC, MMDA 136, Red Cross 143, PAGASA, Manila DRRMO), full **MMDA Road Passability Guide**, and a persistent **Emergency Go-Bag Checklist** with progress bar.
+4. **Owner Report Management (Edit & Delete) + Share Flood Alert**: Report authors can edit flood depth/notes or delete their own reports directly from `ReportDetailsActivity`; any user can share a formatted flood alert summary (including map link and passability advice) via Android ShareSheet or open coordinates in external Maps.
 
 ---
 

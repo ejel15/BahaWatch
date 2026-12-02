@@ -465,6 +465,8 @@ public class HomeFragment extends Fragment {
                 v.findViewById(R.id.chip_waist), v.findViewById(R.id.chip_impassable)
         };
         ChipGroup recency = v.findViewById(R.id.cg_recency);
+        com.google.android.material.materialswitch.MaterialSwitch swVerifiedOnly =
+                v.findViewById(R.id.sw_verified_only);
 
         for (int d = 0; d < Depth.COUNT; d++) {
             depthChips[d].setChecked(FilterState.depths[d]);
@@ -476,10 +478,12 @@ public class HomeFragment extends Fragment {
         if (FilterState.withinMinutes == 60) recency.check(R.id.chip_1h);
         else if (FilterState.withinMinutes == 180) recency.check(R.id.chip_3h);
         else recency.check(R.id.chip_any);
+        swVerifiedOnly.setChecked(FilterState.verifiedOnly);
 
         v.findViewById(R.id.btn_reset).setOnClickListener(b -> {
             for (Chip c : depthChips) c.setChecked(true);
             recency.check(R.id.chip_any);
+            swVerifiedOnly.setChecked(false);
         });
 
         v.findViewById(R.id.btn_apply).setOnClickListener(b -> {
@@ -488,6 +492,7 @@ public class HomeFragment extends Fragment {
             if (checked == R.id.chip_1h) FilterState.withinMinutes = 60;
             else if (checked == R.id.chip_3h) FilterState.withinMinutes = 180;
             else FilterState.withinMinutes = 0;
+            FilterState.verifiedOnly = swVerifiedOnly.isChecked();
             sheet.dismiss();
             refresh();
         });

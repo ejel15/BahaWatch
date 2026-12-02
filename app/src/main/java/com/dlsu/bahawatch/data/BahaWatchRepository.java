@@ -7,6 +7,8 @@ import androidx.annotation.Nullable;
 import com.dlsu.bahawatch.data.db.BahaWatchDatabase;
 import com.dlsu.bahawatch.data.db.FloodReportDao;
 import com.dlsu.bahawatch.data.db.FloodReportEntity;
+import com.dlsu.bahawatch.data.db.ReportFlagDao;
+import com.dlsu.bahawatch.data.db.ReportFlagEntity;
 import com.dlsu.bahawatch.data.db.ReportVoteDao;
 import com.dlsu.bahawatch.data.db.ReportVoteEntity;
 import com.dlsu.bahawatch.data.db.SavedPlaceDao;
@@ -20,14 +22,19 @@ import com.dlsu.bahawatch.util.GeoUtils;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Single source of truth for BahaWatch data: manages persistent Room SQLite flood reports,
- * per-user votes, saved alert places, curated Metro Manila evacuation shelters, and live GPS cache.
+ * per-user votes, anti-fake-news flags, spam cooldowns, saved places, shelters, and GPS cache.
  */
 public final class BahaWatchRepository {
+
+    /** Minimum seconds between consecutive reports from the same user to deter spam trolls. */
+    public static final int REPORT_COOLDOWN_SECONDS = 30;
 
     private static BahaWatchDatabase db;
 
@@ -94,54 +101,55 @@ public final class BahaWatchRepository {
         if (dao.count() > 0) return;
 
         long now = System.currentTimeMillis();
-        // Real Metro Manila flood-prone intersections with authentic GPS coordinates
         dao.insert(new FloodReportEntity(
                 "España Blvd cor. P. Noval St", "Sampaloc, Manila",
                 14.6088, 120.9892, Depth.KNEE, now - 25 * 60000L,
                 "Jeepneys are passing slowly. Water is rising near the university gates.",
-                null, "marco.reyes@dlsu.edu.ph", "Marco R.", 6, 0
+                null, true, 16.4f, "marco.reyes@dlsu.edu.ph", "Marco R.", 6, 0, 0, ""
         ));
         dao.insert(new FloodReportEntity(
                 "Araneta Ave cor. Quezon Ave", "Quezon City",
                 14.6258, 121.0129, Depth.WAIST, now - 15 * 60000L,
                 "Several sedans stalled in the gutter lane. Please reroute.",
-                null, "bea.santos@dlsu.edu.ph", "Bea S.", 9, 0
+                null, true, 22.1f, "bea.santos@dlsu.edu.ph", "Bea S.", 9, 0, 0, ""
         ));
         dao.insert(new FloodReportEntity(
                 "Quezon Blvd Underpass", "Quiapo, Manila",
                 14.5993, 120.9841, Depth.IMPASSABLE, now - 48 * 60000L,
                 "Underpass is fully submerged. MMDA enforcers are diverting vehicles.",
-                null, "paolo.garcia@dlsu.edu.ph", "Paolo G.", 11, 1
+                null, true, 28.5f, "paolo.garcia@dlsu.edu.ph", "Paolo G.", 11, 1, 0, ""
         ));
         dao.insert(new FloodReportEntity(
                 "Rizal Ave near Tayuman St", "Santa Cruz, Manila",
                 14.6167, 120.9828, Depth.KNEE, now - 70 * 60000L,
                 "Northbound lane near LRT Tayuman station has standing floodwater.",
-                null, "anna.lim@dlsu.edu.ph", "Anna L.", 4, 1
+                null, true, 14.2f, "anna.lim@dlsu.edu.ph", "Anna L.", 4, 1, 0, ""
         ));
         dao.insert(new FloodReportEntity(
                 "Maceda St near España", "Sampaloc, Manila",
                 14.6143, 120.9968, Depth.ANKLE, now - 105 * 60000L,
                 "Gutter-deep near the public market; still passable to light vehicles.",
-                null, "jessa.mendoza@dlsu.edu.ph", "Jessa M.", 0, 0
+                null, false, 8.0f, "jessa.mendoza@dlsu.edu.ph", "Jessa M.", 0, 0, 0, ""
         ));
         dao.insert(new FloodReportEntity(
                 "G. Tuazon St", "Sampaloc, Manila",
                 14.6062, 121.0018, Depth.WAIST, now - 125 * 60000L,
                 "Tricycles have suspended trips along the low-lying stretch.",
-                null, "rico.dizon@dlsu.edu.ph", "Rico D.", 2, 0
+                null, true, 19.0f, "rico.dizon@dlsu.edu.ph", "Rico D.", 2, 0, 0, ""
         ));
         dao.insert(new FloodReportEntity(
                 "Taft Ave cor. Vito Cruz St", "Malate, Manila",
                 14.5635, 120.9946, Depth.ANKLE, now - 35 * 60000L,
                 "Sidewalk beside LRT Vito Cruz is flooded. Main road remains passable.",
-                null, "carla.villanueva@dlsu.edu.ph", "Carla V.", 3, 0
+                null, true, 12.6f, "carla.villanueva@dlsu.edu.ph", "Carla V.", 3, 0, 0, ""
         ));
+        // Unconfirmed suspicious report near DLSU so users can test Flag as Fake / Verify right away
         dao.insert(new FloodReportEntity(
                 "Dagonoy St", "Malate, Manila",
                 14.5681, 120.9974, Depth.KNEE, now - 85 * 60000L,
                 "Water reaching ground-floor storefronts near Singalong.",
-                null, "noel.torres@dlsu.edu.ph", "Noel T.", 0, 0
+                null, false, 0.0f, "noel.torres@dlsu.edu.ph", "Noel T.", 0, 0, 1,
+                "No flood at this location"
         ));
 
         // Sample reports authored by the demo account (visible under Profile > My Report History)
@@ -149,19 +157,19 @@ public final class BahaWatchRepository {
                 "Leveriza St", "Malate, Manila",
                 14.5612, 120.9901, Depth.KNEE, now - 150 * 60000L,
                 "Knee-deep in front of the barangay hall.",
-                null, Session.DEMO_EMAIL, Session.DEMO_NAME, 0, 0
+                null, true, 15.0f, Session.DEMO_EMAIL, Session.DEMO_NAME, 0, 0, 0, ""
         ));
         dao.insert(new FloodReportEntity(
                 "Taft Ave cor. Estrada St", "Malate, Manila",
                 14.5666, 120.9924, Depth.ANKLE, now - 195 * 60000L,
                 "Passable to jeepneys and SUVs, slow moving traffic.",
-                null, Session.DEMO_EMAIL, Session.DEMO_NAME, 1, 0
+                null, true, 11.4f, Session.DEMO_EMAIL, Session.DEMO_NAME, 2, 0, 0, ""
         ));
         dao.insert(new FloodReportEntity(
                 "Pablo Ocampo St", "Malate, Manila",
                 14.5624, 120.9912, Depth.KNEE, now - 400 * 60000L,
                 "Earlier downpour caused pooling near the intersection.",
-                null, Session.DEMO_EMAIL, Session.DEMO_NAME, 0, 0
+                null, true, 14.0f, Session.DEMO_EMAIL, Session.DEMO_NAME, 0, 0, 0, ""
         ));
     }
 
@@ -211,13 +219,14 @@ public final class BahaWatchRepository {
 
     // --------------------------------------------------------------- Flood Reports
 
-    /** Returns all non-expired flood reports ordered newest first. */
+    /** Returns all non-expired, non-suppressed flood reports ordered newest first. */
     public static List<FloodReport> getActiveReports() {
         List<FloodReportEntity> entities = db.floodReportDao().getAllOrderedNewest();
         Map<Integer, Integer> votes = loadCurrentUserVotes();
+        Set<Integer> flaggedIds = loadCurrentUserFlaggedIds();
         List<FloodReport> active = new ArrayList<>();
         for (FloodReportEntity e : entities) {
-            FloodReport model = toModel(e, votes.getOrDefault(e.id, 0));
+            FloodReport model = toModel(e, votes.getOrDefault(e.id, 0), flaggedIds.contains(e.id));
             if (!model.isExpired()) {
                 active.add(model);
             }
@@ -225,14 +234,15 @@ public final class BahaWatchRepository {
         return active;
     }
 
-    /** Returns all reports created by the currently logged-in user (including expired ones). */
+    /** Returns all reports created by the currently logged-in user (including expired/hidden). */
     public static List<FloodReport> getMyReports() {
         if (Session.isGuest() || Session.getEmail().isEmpty()) return new ArrayList<>();
         List<FloodReportEntity> entities = db.floodReportDao().getByReporter(Session.getEmail());
         Map<Integer, Integer> votes = loadCurrentUserVotes();
+        Set<Integer> flaggedIds = loadCurrentUserFlaggedIds();
         List<FloodReport> result = new ArrayList<>();
         for (FloodReportEntity e : entities) {
-            result.add(toModel(e, votes.getOrDefault(e.id, 0)));
+            result.add(toModel(e, votes.getOrDefault(e.id, 0), flaggedIds.contains(e.id)));
         }
         return result;
     }
@@ -242,15 +252,31 @@ public final class BahaWatchRepository {
         FloodReportEntity e = db.floodReportDao().findById(id);
         if (e == null) return null;
         int vote = 0;
+        boolean flagged = false;
         if (!Session.isGuest() && !Session.getEmail().isEmpty()) {
             ReportVoteEntity v = db.reportVoteDao().findVote(id, Session.getEmail());
             if (v != null) vote = v.vote;
+            flagged = db.reportFlagDao().findFlag(id, Session.getEmail()) != null;
         }
-        return toModel(e, vote);
+        return toModel(e, vote, flagged);
     }
 
-    /** Inserts a new flood report into Room SQLite and returns the created model. */
+    /**
+     * Checks anti-spam rate limiting: returns remaining cooldown seconds (> 0) if the
+     * current user posted a report too recently, or 0 when submission is allowed.
+     */
+    public static long getRemainingCooldownSeconds() {
+        if (Session.isGuest() || Session.getEmail().isEmpty()) return 0;
+        List<FloodReportEntity> mine = db.floodReportDao().getByReporter(Session.getEmail());
+        if (mine.isEmpty()) return 0;
+        long elapsedSec = (System.currentTimeMillis() - mine.get(0).postedAt) / 1000L;
+        long remaining = REPORT_COOLDOWN_SECONDS - elapsedSec;
+        return Math.max(0, remaining);
+    }
+
+    /** Inserts a new flood report into Room SQLite with photo provenance and weather snapshot. */
     public static FloodReport submitReport(int depth, String note, @Nullable String photoPath,
+                                           boolean liveCameraPhoto, float rainfallAtReportMmH,
                                            double lat, double lng, String street, String area) {
         String reporterEmail = Session.getEmail();
         String reporterName = Session.getName();
@@ -260,11 +286,12 @@ public final class BahaWatchRepository {
         FloodReportEntity entity = new FloodReportEntity(
                 cleanStreet, cleanArea, lat, lng, depth, System.currentTimeMillis(),
                 note == null ? "" : note.trim(), photoPath,
-                reporterEmail, reporterName, 0, 0
+                liveCameraPhoto, rainfallAtReportMmH,
+                reporterEmail, reporterName, 0, 0, 0, ""
         );
         int newId = (int) db.floodReportDao().insert(entity);
         entity.id = newId;
-        return toModel(entity, 0);
+        return toModel(entity, 0, false);
     }
 
     /** Updates depth and note for a report owned by the current user. */
@@ -278,7 +305,7 @@ public final class BahaWatchRepository {
         return true;
     }
 
-    /** Deletes a report owned by the current user, including its votes and captured photo file. */
+    /** Deletes a report owned by the current user, including votes, flags, and photo file. */
     public static boolean deleteReport(int reportId) {
         FloodReportEntity entity = db.floodReportDao().findById(reportId);
         if (entity == null) return false;
@@ -287,12 +314,12 @@ public final class BahaWatchRepository {
         if (entity.photoPath != null && !entity.photoPath.isEmpty()) {
             File file = new File(entity.photoPath);
             if (file.exists()) {
-                // Best-effort cleanup of internal photo file
                 //noinspection ResultOfMethodCallIgnored
                 file.delete();
             }
         }
         db.reportVoteDao().deleteForReport(reportId);
+        db.reportFlagDao().deleteForReport(reportId);
         db.floodReportDao().deleteById(reportId);
         return true;
     }
@@ -305,13 +332,51 @@ public final class BahaWatchRepository {
 
         ReportVoteDao voteDao = db.reportVoteDao();
         ReportVoteEntity existing = voteDao.findVote(reportId, Session.getEmail());
-        if (existing != null) return false; // already voted
+        if (existing != null) return false;
 
         voteDao.upsert(new ReportVoteEntity(reportId, Session.getEmail(), vote, System.currentTimeMillis()));
         if (vote > 0) entity.confirmations++;
         else entity.clears++;
         db.floodReportDao().update(entity);
         return true;
+    }
+
+    /**
+     * Flags a flood report as fake or misleading. After AUTO_HIDE_FLAGS (3) flags,
+     * the report is automatically hidden from the public flood map and list.
+     */
+    public static boolean flagReportAsFake(int reportId, String reason) {
+        if (Session.isGuest() || Session.getEmail().isEmpty()) return false;
+        FloodReportEntity entity = db.floodReportDao().findById(reportId);
+        if (entity == null) return false;
+        if (entity.reporterEmail.equalsIgnoreCase(Session.getEmail())) return false;
+
+        ReportFlagDao flagDao = db.reportFlagDao();
+        if (flagDao.findFlag(reportId, Session.getEmail()) != null) return false;
+
+        flagDao.upsert(new ReportFlagEntity(reportId, Session.getEmail(), reason, System.currentTimeMillis()));
+        entity.flags++;
+        entity.lastFlagReason = reason;
+        db.floodReportDao().update(entity);
+        return true;
+    }
+
+    /** Computes a human-readable credibility tier for the logged-in reporter. */
+    public static String getCurrentUserCredibilityBadge() {
+        List<FloodReport> mine = getMyReports();
+        int totalConfirms = 0;
+        int totalFlags = 0;
+        for (FloodReport r : mine) {
+            totalConfirms += r.confirmations;
+            totalFlags += r.flags;
+        }
+        if (totalFlags >= 2 && totalFlags > totalConfirms) {
+            return "Under Review · Verify Reports Carefully";
+        }
+        if (totalConfirms >= 2 && totalFlags == 0) {
+            return "✓ Trusted Community Reporter";
+        }
+        return "BahaWatch Verified Member";
     }
 
     // ---------------------------------------------------------------- Saved Places
@@ -400,15 +465,26 @@ public final class BahaWatchRepository {
         return map;
     }
 
-    private static FloodReport toModel(FloodReportEntity e, int userVote) {
+    private static Set<Integer> loadCurrentUserFlaggedIds() {
+        Set<Integer> set = new HashSet<>();
+        if (Session.isGuest() || Session.getEmail().isEmpty()) return set;
+        for (ReportFlagEntity f : db.reportFlagDao().getFlagsForUser(Session.getEmail())) {
+            set.add(f.reportId);
+        }
+        return set;
+    }
+
+    private static FloodReport toModel(FloodReportEntity e, int userVote, boolean userFlagged) {
         boolean mine = !Session.isGuest()
                 && !Session.getEmail().isEmpty()
                 && e.reporterEmail.equalsIgnoreCase(Session.getEmail());
         return new FloodReport(
                 e.id, e.street, e.area, e.latitude, e.longitude,
                 e.depth, e.postedAt, e.note, e.photoPath,
+                e.liveCameraPhoto, e.rainfallAtReportMmH,
                 e.reporterEmail, e.reporterName, mine,
-                e.confirmations, e.clears, userVote
+                e.confirmations, e.clears, e.flags, e.lastFlagReason,
+                userVote, userFlagged
         );
     }
 }

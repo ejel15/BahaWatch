@@ -25,15 +25,18 @@ import androidx.camera.view.PreviewView;
 import androidx.core.content.ContextCompat;
 
 import com.dlsu.bahawatch.api.LocationService;
+import com.dlsu.bahawatch.api.OpenMeteoService;
 import com.dlsu.bahawatch.data.BahaWatchRepository;
 import com.dlsu.bahawatch.model.Depth;
 import com.dlsu.bahawatch.model.FloodReport;
+import com.dlsu.bahawatch.model.WeatherData;
 import com.dlsu.bahawatch.util.AlertNotifier;
 import com.dlsu.bahawatch.util.ImageLoader;
 import com.dlsu.bahawatch.views.FloodPhotoView;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -53,6 +56,7 @@ public class SubmitReportActivity extends AppCompatActivity {
     private final MaterialCardView[] depthCards = new MaterialCardView[Depth.COUNT];
     private int selectedDepth = -1;
     private boolean photoTaken = false;
+    private boolean capturedViaLiveCamera = false;
     private String capturedPhotoPath = null;
     private boolean cameraBound = false;
 
@@ -186,7 +190,7 @@ public class SubmitReportActivity extends AppCompatActivity {
                         @Override
                         public void onImageSaved(@NonNull ImageCapture.OutputFileResults output) {
                             shutter.setEnabled(true);
-                            showCapturedRealPhoto(photoFile.getAbsolutePath());
+                            showCapturedRealPhoto(photoFile.getAbsolutePath(), true);
                         }
 
                         @Override
@@ -209,7 +213,7 @@ public class SubmitReportActivity extends AppCompatActivity {
             byte[] buf = new byte[8192];
             int n;
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-            showCapturedRealPhoto(dest.getAbsolutePath());
+            showCapturedRealPhoto(dest.getAbsolutePath(), false);
         } catch (Exception e) {
             Toast.makeText(this, "Could not load selected photo.", Toast.LENGTH_SHORT).show();
         }
@@ -224,8 +228,9 @@ public class SubmitReportActivity extends AppCompatActivity {
         return new File(dir, "flood_" + System.currentTimeMillis() + ".jpg");
     }
 
-    private void showCapturedRealPhoto(String path) {
+    private void showCapturedRealPhoto(String path, boolean fromLiveCamera) {
         capturedPhotoPath = path;
+        capturedViaLiveCamera = fromLiveCamera;
         photoTaken = true;
         cameraPreview.setVisibility(View.GONE);
         viewfinder.setVisibility(View.GONE);
@@ -239,6 +244,7 @@ public class SubmitReportActivity extends AppCompatActivity {
 
     private void showFallbackPhoto() {
         capturedPhotoPath = null;
+        capturedViaLiveCamera = false;
         photoTaken = true;
         cameraPreview.setVisibility(View.GONE);
         viewfinder.setVisibility(View.GONE);
@@ -253,6 +259,7 @@ public class SubmitReportActivity extends AppCompatActivity {
 
     private void retakePhoto() {
         photoTaken = false;
+        capturedViaLiveCamera = false;
         capturedPhotoPath = null;
         ivCapturedPhoto.setVisibility(View.GONE);
         photoPreview.setVisibility(View.GONE);
@@ -341,8 +348,42 @@ public class SubmitReportActivity extends AppCompatActivity {
     }
 
     private void submit() {
+        // 1. Anti-spam cooldown guard
+        long waitSec = BahaWatchRepository.getRemainingCooldownSeconds();
+        if (waitSec > 0) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Anti-Spam Cooldown")
+                    .setMessage("To prevent fake flood spam, please wait " + waitSec
+                            + " seconds before submitting another flood report.")
+                    .setPositiveButton("OK", null)
+                    .show();
+            return;
+        }
+
+        // 2. Live Open-Meteo weather cross-check (warn if reporting flood during dry weather)
+        WeatherData weather = OpenMeteoService.getCachedWeather();
+        float rainfall = weather != null ? weather.rainfallMmH : -1f;
+        if (weather != null && weather.rainfallMmH < 0.5f) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Dry Weather Cross-Check")
+                    .setMessage(String.format(
+                            Locale.US,
+                            "Live Open-Meteo weather shows %.1f mm/h (%s) right now.\n\n"
+                                    + "Posting false flood alerts can get your report flagged and hidden by the community. "
+                                    + "Is there genuinely standing floodwater at this location?",
+                            weather.rainfallMmH, weather.condition
+                    ))
+                    .setPositiveButton("Yes, Flood Is Real", (d, w) -> persistAndFinish(rainfall))
+                    .setNegativeButton("Cancel", null)
+                    .show();
+            return;
+        }
+
+        persistAndFinish(rainfall);
+    }
+
+    private void persistAndFinish(float rainfallMmH) {
         String note = etNote.getText() == null ? "" : etNote.getText().toString().trim();
-        // Slight jitter only when using fallback so multiple demo pins don't overlap identically
         double lat = reportLat;
         double lng = reportLng;
         if (!BahaWatchRepository.isUsingLiveGps()) {
@@ -352,13 +393,13 @@ public class SubmitReportActivity extends AppCompatActivity {
         }
 
         FloodReport report = BahaWatchRepository.submitReport(
-                selectedDepth, note, capturedPhotoPath, lat, lng, reportStreet, reportArea
+                selectedDepth, note, capturedPhotoPath,
+                capturedViaLiveCamera, rainfallMmH,
+                lat, lng, reportStreet, reportArea
         );
 
-        // Immediately check if this new report impacts any alert-enabled saved place
         AlertNotifier.checkAndNotifyForReport(this, report);
-
-        Toast.makeText(this, "Flood report posted. Thank you!", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Flood report posted. Nearby users can now verify it.", Toast.LENGTH_SHORT).show();
 
         Intent intent = new Intent(this, ReportDetailsActivity.class);
         intent.putExtra(ReportDetailsActivity.EXTRA_REPORT_ID, report.id);
