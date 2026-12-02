@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Patterns;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -11,7 +12,10 @@ import com.dlsu.bahawatch.data.Session;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
-/** Log-in screen. The prototype accepts any valid email + a 6+ character password. */
+/**
+ * Login screen backed by Room SQLite authentication with salted SHA-256 verification
+ * and persistent login sessions.
+ */
 public class LoginActivity extends AppCompatActivity {
 
     private TextInputLayout tilEmail, tilPassword;
@@ -20,6 +24,13 @@ public class LoginActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Resume saved authenticated session automatically
+        if (Session.hasSavedUserSession()) {
+            goToMain();
+            return;
+        }
+
         setContentView(R.layout.activity_login);
 
         tilEmail = findViewById(R.id.til_email);
@@ -38,6 +49,13 @@ public class LoginActivity extends AppCompatActivity {
 
         findViewById(R.id.btn_go_register).setOnClickListener(v ->
                 startActivity(new Intent(this, RegisterActivity.class)));
+
+        findViewById(R.id.btn_demo_fill).setOnClickListener(v -> {
+            etEmail.setText(Session.DEMO_EMAIL);
+            etPassword.setText(Session.DEMO_PASSWORD);
+            tilEmail.setError(null);
+            tilPassword.setError(null);
+        });
 
         findViewById(R.id.btn_guest).setOnClickListener(v -> {
             Session.continueAsGuest();
@@ -65,8 +83,13 @@ public class LoginActivity extends AppCompatActivity {
         }
         if (!ok) return;
 
-        // TODO (Firebase): FirebaseAuth.getInstance().signInWithEmailAndPassword(email, password)
-        Session.logIn(email);
+        Session.AuthResult result = Session.logIn(email, password);
+        if (!result.success) {
+            tilPassword.setError(result.error);
+            return;
+        }
+
+        Toast.makeText(this, "Welcome back, " + Session.getName() + "!", Toast.LENGTH_SHORT).show();
         goToMain();
     }
 

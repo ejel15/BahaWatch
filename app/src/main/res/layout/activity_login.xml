@@ -163,12 +163,23 @@
                     android:id="@+id/btn_go_register"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="44dp"
                     android:layout_marginTop="8dp"
                     android:text="New here? Create an account"
                     android:textAllCaps="false"
                     android:textColor="@color/brand_blue"
                     android:textSize="13sp" />
+
+                <!-- QUICK DEMO FILL -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_demo_fill"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:text="Fill demo account (Juan Dela Cruz)"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
 
             </LinearLayout>
 
