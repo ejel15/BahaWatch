@@ -520,6 +520,9 @@ public class HomeFragment extends Fragment {
             refresh();
         });
 
+        sheet.getBehavior().setState(
+                com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+        sheet.getBehavior().setSkipCollapsed(true);
         sheet.show();
     }
 }
