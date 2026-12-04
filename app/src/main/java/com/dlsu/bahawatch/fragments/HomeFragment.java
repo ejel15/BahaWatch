@@ -353,6 +353,8 @@ public class HomeFragment extends Fragment {
             circle.getOutlinePaint().setColor((brandBlue & 0x00FFFFFF) | 0xAA000000);
             circle.getOutlinePaint().setStrokeWidth(3f);
             circle.setTitle(place.name + " (" + String.format(Locale.US, "%.1f km", place.radiusKm) + " alert zone)");
+            circle.setInfoWindow(null);
+            circle.setOnClickListener((polygon, mv, eventPos) -> false);
             mapView.getOverlays().add(circle);
         }
 

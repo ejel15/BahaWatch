@@ -260,6 +260,8 @@ public class PlacesFragment extends Fragment {
         circle.getFillPaint().setColor((brandBlue & 0x00FFFFFF) | 0x24000000);
         circle.getOutlinePaint().setColor((brandBlue & 0x00FFFFFF) | 0xCC000000);
         circle.getOutlinePaint().setStrokeWidth(3f);
+        circle.setInfoWindow(null);
+        circle.setOnClickListener((polygon, mv, eventPos) -> false);
         pickerMap.getOverlays().add(circle);
 
         Marker pin = new Marker(pickerMap);
